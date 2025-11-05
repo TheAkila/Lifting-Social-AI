@@ -92,18 +92,74 @@ def build_context_data(message):
     message_lower = message.lower()
     context = {}
     
-    # Determine what data to fetch based on keywords
-    if any(word in message_lower for word in ['product', 'shop', 'buy', 'gear', 'apparel', 'equipment', 'price']):
-        context['products'] = get_products_context()
+    # Product keywords - expanded list
+    product_keywords = [
+        'product', 'shop', 'buy', 'purchase', 'sell', 'selling', 'gear', 'apparel', 
+        'equipment', 'price', 'cost', 'item', 'merchandise', 'clothing', 'wear',
+        'belt', 'shoe', 'shirt', 'hoodie', 'short', 'strap', 'chalk', 'accessory',
+        'store', 'cart', 'order', 'available', 'stock', 'sell'
+    ]
     
-    if any(word in message_lower for word in ['event', 'competition', 'tournament', 'meet', 'upcoming', 'when']):
-        context['events'] = get_events_context()
+    # Event keywords - expanded list
+    event_keywords = [
+        'event', 'competition', 'tournament', 'meet', 'upcoming', 'when', 'schedule',
+        'compete', 'championship', 'contest', 'match', 'game', 'fixture', 'date',
+        'happening', 'calendar', 'next', 'soon', 'camp', 'training session'
+    ]
     
-    if any(word in message_lower for word in ['athlete', 'lifter', 'champion', 'competitor', 'who']):
-        context['athletes'] = get_athletes_context()
+    # Athlete keywords - expanded list
+    athlete_keywords = [
+        'athlete', 'lifter', 'champion', 'competitor', 'who', 'player', 'weightlifter',
+        'team', 'member', 'coach', 'trainer', 'people', 'person', 'name', 'profile',
+        'star', 'featured', 'top', 'best', 'strong', 'powerful'
+    ]
     
-    if any(word in message_lower for word in ['story', 'stories', 'article', 'blog', 'read', 'news']):
-        context['stories'] = get_stories_context()
+    # Story keywords - expanded list
+    story_keywords = [
+        'story', 'stories', 'article', 'blog', 'read', 'news', 'post', 'content',
+        'write', 'written', 'publish', 'latest', 'recent', 'update', 'tip', 'advice',
+        'guide', 'tutorial', 'information', 'learn', 'knowledge'
+    ]
+    
+    # Check for product-related queries
+    if any(word in message_lower for word in product_keywords):
+        products = get_products_context()
+        if products:
+            context['products'] = products
+            print(f"  ✅ Found {len(products)} products")
+        else:
+            print(f"  ⚠️ No products found in database")
+    
+    # Check for event-related queries
+    if any(word in message_lower for word in event_keywords):
+        events = get_events_context()
+        if events:
+            context['events'] = events
+            print(f"  ✅ Found {len(events)} events")
+        else:
+            print(f"  ⚠️ No events found in database")
+    
+    # Check for athlete-related queries
+    if any(word in message_lower for word in athlete_keywords):
+        athletes = get_athletes_context()
+        if athletes:
+            context['athletes'] = athletes
+            print(f"  ✅ Found {len(athletes)} athletes")
+        else:
+            print(f"  ⚠️ No athletes found in database")
+    
+    # Check for story-related queries
+    if any(word in message_lower for word in story_keywords):
+        stories = get_stories_context()
+        if stories:
+            context['stories'] = stories
+            print(f"  ✅ Found {len(stories)} stories")
+        else:
+            print(f"  ⚠️ No stories found in database")
+    
+    # If no specific keywords matched, provide general info
+    if not context:
+        print(f"  ℹ️ No specific keywords detected - providing general response")
     
     return context
 
@@ -171,13 +227,19 @@ def chat():
         if not message:
             return jsonify({"error": "No message provided"}), 400
 
+        print(f"\n{'='*60}")
         print(f"📩 Received message: {message}")
+        print(f"{'='*60}")
         
         # Fetch relevant context from database based on user query
+        print("🔍 Analyzing query for keywords...")
         context_data = build_context_data(message)
         context_text = format_context_for_prompt(context_data)
         
-        print(f"📊 Context fetched: {list(context_data.keys())}")
+        if context_data:
+            print(f"📊 Context types fetched: {', '.join(context_data.keys())}")
+        else:
+            print(f"📊 No specific context - general query")
 
         # Build conversation context for Gemini
         conversation_context = SYSTEM_PROMPT
@@ -198,6 +260,7 @@ def chat():
 
         # Call Google Gemini API
         print("🤖 Calling Gemini API...")
+        print(f"   Context length: {len(conversation_context)} characters")
         response = model.generate_content(
             conversation_context,
             generation_config=genai.types.GenerationConfig(
@@ -208,6 +271,11 @@ def chat():
         
         reply = response.text
         print(f"✅ Response generated: {len(reply)} characters")
+        
+        # Show preview of response
+        preview = reply[:150] + "..." if len(reply) > 150 else reply
+        print(f"📝 Response preview: {preview}")
+        print(f"{'='*60}\n")
         
         # Extract recommendations from context for frontend
         recommendations = {}
